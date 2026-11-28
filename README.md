@@ -59,11 +59,13 @@ The Firebase project must have Email/Password authentication and Firestore
 enabled, its hosting domains authorized, and the provided Firestore rules
 deployed. See [Firebase setup](docs/SETUP-FIREBASE.md). To view shared rounds
 locally, run `docker compose up --build` from `api/` before opening the Vite
-site. A static deployment also needs an always-on API/worker and persistent
-PostgreSQL; set the GitHub Actions variable `VITE_GAME_API_URL` to the API origin
-and configure `ALLOWED_ORIGINS` to include the site's origin. Without the
-shared service, clients wait rather than generate separate rounds. The legacy
-trading source remains for reference and is no longer loaded by the site.
+site. For a browser-only hosted setup, use the [Render deployment guide](docs/DEPLOY-SHARED-ROUNDS.md)
+and the repository's `render.yaml` Blueprint. A static deployment needs an
+always-on API/worker and persistent PostgreSQL; set the GitHub Actions variable
+`VITE_GAME_API_URL` to the API origin and configure `ALLOWED_ORIGINS` to include
+the site's origin. Without the shared service, clients wait rather than generate
+separate rounds. The legacy trading source remains for reference and is no
+longer loaded by the site.
 
 The shared-round API currently publishes practice outcomes only. It does not
 accept wagers or calculate payouts; the round result is identical for all
