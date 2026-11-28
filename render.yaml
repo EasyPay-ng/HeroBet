@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: herobet-game-api
+    runtime: node
+    plan: starter
+    region: frankfurt
+    rootDir: api
+    buildCommand: npm ci
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://easypay-ng.github.io
+      - key: PGSSLMODE
+        value: require
+      - key: DATABASE_URL
+        fromDatabase:
+          name: herobet-rounds-db
+          property: connectionString
+
+  - type: worker
+    name: herobet-round-worker
+    runtime: node
+    plan: starter
+    region: frankfurt
+    rootDir: api
+    buildCommand: npm ci
+    startCommand: npm run worker
+    envVars:
+      - key: PGSSLMODE
+        value: require
+      - key: DATABASE_URL
+        fromDatabase:
+          name: herobet-rounds-db
+          property: connectionString
+
+databases:
+  - name: herobet-rounds-db
+    databaseName: herobet
+    user: herobet
+    plan: basic-256mb
+    region: frankfurt
