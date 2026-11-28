@@ -1,6 +1,6 @@
 # Game API — Step 1: shared round service
 
-The API is deliberately limited to public round state. It does not accept bets, read/write wallets, or issue rewards. The game screen now reads this API when it is available and shows a clearly labeled local practice fallback when it is not. Bet controls are locked while viewing shared rounds until server-side bet endpoints exist.
+The API is deliberately limited to public round state. It does not accept bets, read/write wallets, or issue rewards. The game screen reads this central API only: it does not generate a browser-local fallback round. If the service is unavailable, the page displays a waiting/reconnecting state and retries; all betting controls remain disabled until server-side bet endpoints exist.
 
 ## Stack
 
@@ -28,7 +28,7 @@ curl http://localhost:3001/api/game/state
 curl 'http://localhost:3001/api/game/rounds?limit=10'
 ```
 
-Vite proxies browser requests made to `/api` to the local API at port 3001. Set `ALLOWED_ORIGINS` to comma-separated browser origins when exposing the API directly. Do not expose the PostgreSQL port publicly in deployment.
+Vite proxies browser requests made to `/api` to the local API at port 3001. For a static production site, build with `VITE_GAME_API_URL` set to the hosted API origin and set `ALLOWED_ORIGINS` to include the exact site origin. Do not expose the PostgreSQL port publicly in deployment.
 
 ## API contract in this step
 

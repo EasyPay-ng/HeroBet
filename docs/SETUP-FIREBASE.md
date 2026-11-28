@@ -21,9 +21,10 @@ by the browser.
 5. On the admin page, save the bank name, account name, and account number that
    users should transfer to. The values are stored at
    `config/depositAccount` and displayed in the user's Manual deposit dialog.
-6. Open a normal user account. The app creates both `demoPlayers/{uid}` for the
-   play-money game and `wallets/{uid}` with a zero-NGN balance. Reload the
-   dashboard to confirm the wallet is read independently of the game account.
+6. Open a normal user account. The app creates both `demoPlayers/{uid}` for
+   legacy demo-account data and `wallets/{uid}` with a zero-NGN balance. The
+   shared-round viewer does not use the demo balance. Reload the dashboard to
+   confirm the wallet is read independently of the game account.
 
 ## Wallet schema
 
@@ -75,20 +76,22 @@ The app cannot independently verify a bank transfer. The admin is responsible
 for checking deposits before approval and completing withdrawals before marking
 them paid.
 
-## Play-money game account
+## Shared-round viewer and legacy demo account
 
-Signed-in users also get a private, client-writable `demoPlayers/{uid}` document
-containing the game balance and up to 30 recent settled bets. This balance is
-only for Super Hero and is never used as the dashboard wallet balance. Guests
-can play with a game balance stored only in their browser. Demo rounds are
-generated locally and are not shared or provably fair. Guest data is not
-automatically merged into signed-in accounts.
+Signed-in users may still have a private, client-writable `demoPlayers/{uid}`
+document containing a legacy demo balance and up to 30 historical demo bets.
+Those records are not used by the current game viewer, which does not load a
+game balance, accept bets, or settle wagers. Guests can view the same shared
+rounds without signing in. Round state and results come only from the
+Node/PostgreSQL API; if the API is unavailable, the game waits and retries
+rather than generating a local result. Guest account data is not automatically
+merged into signed-in accounts.
 
-**The game is not a real-money backend.** Demo balances and outcomes are
-client-controlled, and simultaneous tabs or devices can overwrite one another.
-A reload during an active or queued demo bet does not resume it; its stake has
-already been deducted. Firestore rules limit access to the owner but do not make
-bets trustworthy. Production betting requires server-authoritative shared rounds
-and a transactional ledger, independent fairness audits, KYC/age verification,
+**The game is not a real-money backend.** Legacy demo balances and wager records
+remain client-writable and are not authoritative. Shared round results come from
+the server API, but identical results do not prove unbiased randomness. This
+repository has no configured or verified production API/worker deployment and
+no independent fairness audit. Production betting also requires authenticated
+server-side wagering and a transactional ledger, KYC/age verification,
 responsible gambling controls, relevant licensing, and payment integration. The
-legacy trading code and rules do not implement those requirements.
+legacy trading code and Firestore rules do not implement those requirements.

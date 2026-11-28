@@ -1,10 +1,13 @@
-// Public, read-only shared-round API. Requests are same-origin so local Vite
-// and production reverse proxies can route /api without browser localhost URLs.
+// Public, read-only shared-round API. In development, requests use the same-origin
+// /api path that Vite proxies to the local API. Static deployments can set
+// VITE_GAME_API_URL to the hosted API origin.
+const GAME_API_BASE_URL = String(import.meta.env?.VITE_GAME_API_URL || '').trim().replace(/\/+$/, '');
+
 async function getJson(path, timeoutMs = 2_000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(path, {
+    const response = await fetch(`${GAME_API_BASE_URL}${path}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store',
@@ -29,4 +32,29 @@ export async function fetchSharedRoundHistory(limit = 8) {
   const data = await getJson(`/api/game/rounds?limit=${encodeURIComponent(limit)}`);
   if (!Array.isArray(data?.rounds)) throw new Error('Game API returned invalid round history');
   return data.rounds;
+}
+
+// Verify a closed round's seed against its SHA-256 commitment and recompute
+// the crash point. This checks internal consistency of the published reveal; it
+// does not prove the commitment was externally recorded before play or that the
+// server selected the seed without bias.
+export async function verifyClosedRound(round) {
+  if (!round || typeof round.seed !== 'string' || !/^[0-9a-f]{64}$/i.test(round.seed)) return false;
+  if (typeof round.commitment !== 'string' || !/^[0-9a-f]{64}$/i.test(round.commitment)) return false;
+  const crashMultiplier = Number(round.crashMultiplier);
+  if (!Number.isFinite(crashMultiplier)) return false;
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return false;
+
+  const bytes = Uint8Array.from(round.seed.match(/.{2}/g), pair => Number.parseInt(pair, 16));
+  const digest = new Uint8Array(await subtle.digest('SHA-256', bytes));
+  const commitment = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  if (commitment !== round.commitment.toLowerCase()) return false;
+
+  const value = Number(BigInt(`0x${round.seed}`)) / Number(1n << 256n);
+  const derivedCrashMultiplier = Math.min(
+    1_000,
+    Math.max(1.01, Math.floor(((1 - 0.03) / (1 - value)) * 100) / 100),
+  );
+  return crashMultiplier === derivedCrashMultiplier;
 }
